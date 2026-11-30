@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace MoneyTrackApi.Models;
+namespace WebAPI.Models;
 
 public class Categoria
 {
