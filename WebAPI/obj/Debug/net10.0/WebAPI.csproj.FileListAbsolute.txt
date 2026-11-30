@@ -177,3 +177,6 @@ C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\runtimes\osx-x64\native\msalru
 C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\runtimes\win-arm64\native\msalruntime_arm64.dll
 C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\runtimes\win-x64\native\msalruntime.dll
 C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\runtimes\win-x86\native\msalruntime_x86.dll
+C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\AV4A\Unidad_IV\WebAPI\WebAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
