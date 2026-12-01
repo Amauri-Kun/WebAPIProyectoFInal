@@ -15,22 +15,37 @@ public class MovimientosController : ControllerBase
         _service = service;
     }
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<MovimientoResponseDto>>> GetAll()
+    [HttpGet("/api/usuario/{firebaseUid}/Movimientos")]
+    public async Task<ActionResult<IEnumerable<MovimientoResponseDto>>> GetAll(string firebaseUid)
     {
-        var items = await _service.GetAllAsync();
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetAllAsync(firebaseUid);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-    [HttpGet("con-categoria")]
-    public async Task<ActionResult<IEnumerable<MovimientoConCategoriaDto>>> GetConCategoria()
+    [HttpGet("/api/usuario/{firebaseUid}/Movimientos/con-categoria")]
+    public async Task<ActionResult<IEnumerable<MovimientoConCategoriaDto>>> GetConCategoria(string firebaseUid)
     {
-        var items = await _service.GetConCategoriaAsync();
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetConCategoriaAsync(firebaseUid);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-    [HttpGet("mes")]
+    [HttpGet("/api/usuario/{firebaseUid}/Movimientos/mes")]
     public async Task<ActionResult<IEnumerable<MovimientoConCategoriaDto>>> GetByMonth(
+        string firebaseUid,
         [FromQuery] int mes,
         [FromQuery] int anio,
         [FromQuery] string? tipo)
@@ -56,22 +71,34 @@ public class MovimientosController : ControllerBase
             });
         }
 
-        var items = await _service.GetByMonthAsync(mes, anio, tipo);
-
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetByMonthAsync(firebaseUid, mes, anio, tipo);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<MovimientoResponseDto>> GetById(int id)
+    [HttpGet("/api/usuario/{firebaseUid}/Movimientos/{id:int}")]
+    public async Task<ActionResult<MovimientoResponseDto>> GetById(string firebaseUid, int id)
     {
-        var item = await _service.GetByIdAsync(id);
-        if (item is null)
+        try
         {
-            return NotFound();
-        }
+            var item = await _service.GetByIdAsync(firebaseUid, id);
+            if (item is null)
+            {
+                return NotFound();
+            }
 
-        return Ok(item);
+            return Ok(item);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpPost]
@@ -80,7 +107,14 @@ public class MovimientosController : ControllerBase
         try
         {
             var created = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = created.IdMovimiento }, created);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { firebaseUid = created.FirebaseUid, id = created.IdMovimiento },
+                created);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -101,6 +135,10 @@ public class MovimientosController : ControllerBase
 
             return Ok(updated);
         }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
@@ -108,14 +146,26 @@ public class MovimientosController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromQuery] string firebaseUid)
     {
-        var deleted = await _service.DeleteAsync(id);
-        if (!deleted)
+        if (string.IsNullOrWhiteSpace(firebaseUid))
         {
-            return NotFound();
+            return BadRequest(new { message = "El parámetro firebaseUid es obligatorio." });
         }
 
-        return NoContent();
+        try
+        {
+            var deleted = await _service.DeleteAsync(firebaseUid, id);
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 }

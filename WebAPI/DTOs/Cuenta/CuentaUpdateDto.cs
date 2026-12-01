@@ -4,6 +4,10 @@ namespace WebAPI.DTOs.Cuenta;
 
 public class CuentaUpdateDto
 {
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    [MaxLength(128)]
+    public string FirebaseUid { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(100, MinimumLength = 1, ErrorMessage = "El nombre debe tener entre 1 y 100 caracteres.")]
     public string Nombre { get; set; } = string.Empty;

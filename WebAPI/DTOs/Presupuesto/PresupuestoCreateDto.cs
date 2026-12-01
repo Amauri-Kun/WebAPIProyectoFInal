@@ -4,6 +4,10 @@ namespace WebAPI.DTOs.Presupuesto;
 
 public class PresupuestoCreateDto
 {
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    [MaxLength(128)]
+    public string FirebaseUid { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "La categoría es obligatoria.")]
     [Range(1, int.MaxValue, ErrorMessage = "IdCategoria inválido.")]
     public int IdCategoria { get; set; }

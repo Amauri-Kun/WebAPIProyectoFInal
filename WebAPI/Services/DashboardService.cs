@@ -14,23 +14,35 @@ public class DashboardService : IDashboardService
         _context = context;
     }
 
-    public async Task<DashboardResumenDto> GetResumenAsync()
+    public async Task<DashboardResumenDto> GetResumenAsync(string firebaseUid)
     {
+        if (string.IsNullOrWhiteSpace(firebaseUid))
+        {
+            throw new KeyNotFoundException("El usuario es obligatorio.");
+        }
+
+        var existe = await _context.Usuarios.AnyAsync(u => u.FirebaseUid == firebaseUid);
+        if (!existe)
+        {
+            throw new KeyNotFoundException($"El usuario con FirebaseUid '{firebaseUid}' no existe.");
+        }
+
         var saldoInicial = await _context.Cuentas.AsNoTracking()
+            .Where(c => c.FirebaseUid == firebaseUid)
             .SumAsync(c => (decimal?)c.SaldoInicial) ?? 0m;
 
         var totalIngresos = await _context.Movimientos.AsNoTracking()
-            .Where(m => m.Tipo.ToLower() == "ingreso")
+            .Where(m => m.FirebaseUid == firebaseUid && m.Tipo.ToLower() == "ingreso")
             .SumAsync(m => (decimal?)m.Monto) ?? 0m;
 
         var totalGastos = await _context.Movimientos.AsNoTracking()
-            .Where(m => m.Tipo.ToLower() == "gasto")
+            .Where(m => m.FirebaseUid == firebaseUid && m.Tipo.ToLower() == "gasto")
             .SumAsync(m => (decimal?)m.Monto) ?? 0m;
 
         var gastosPorCategoria = await _context.Movimientos
             .AsNoTracking()
             .Include(m => m.Categoria)
-            .Where(m => m.Tipo.ToLower() == "gasto")
+            .Where(m => m.FirebaseUid == firebaseUid && m.Tipo.ToLower() == "gasto")
             .GroupBy(m => new { m.IdCategoria, Nombre = m.Categoria!.Nombre })
             .Select(g => new GastoPorCategoriaDto
             {

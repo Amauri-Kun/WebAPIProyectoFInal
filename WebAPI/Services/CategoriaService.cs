@@ -15,30 +15,39 @@ public class CategoriaService : ICategoriaService
         _context = context;
     }
 
-    public async Task<IEnumerable<CategoriaResponseDto>> GetAllAsync()
+    public async Task<IEnumerable<CategoriaResponseDto>> GetAllAsync(string firebaseUid)
     {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         var entities = await _context.Categorias
             .AsNoTracking()
+            .Where(c => c.FirebaseUid == firebaseUid)
             .OrderBy(c => c.Nombre)
             .ToListAsync();
 
         return entities.Select(MapToResponse);
     }
 
-    public async Task<CategoriaResponseDto?> GetByIdAsync(int id)
+    public async Task<CategoriaResponseDto?> GetByIdAsync(string firebaseUid, int id)
     {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         var entity = await _context.Categorias.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.IdCategoria == id);
+            .FirstOrDefaultAsync(c => c.IdCategoria == id && c.FirebaseUid == firebaseUid);
         return entity is null ? null : MapToResponse(entity);
     }
 
     public async Task<CategoriaResponseDto> CreateAsync(CategoriaCreateDto dto)
     {
+        var firebaseUid = dto.FirebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
             var entity = new Categoria
             {
+                FirebaseUid = firebaseUid,
                 Nombre = dto.Nombre.Trim(),
                 Tipo = dto.Tipo.Trim(),
                 Descripcion = dto.Descripcion?.Trim(),
@@ -60,10 +69,14 @@ public class CategoriaService : ICategoriaService
 
     public async Task<CategoriaResponseDto?> UpdateAsync(int id, CategoriaUpdateDto dto)
     {
+        var firebaseUid = dto.FirebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var entity = await _context.Categorias.FirstOrDefaultAsync(c => c.IdCategoria == id);
+            var entity = await _context.Categorias
+                .FirstOrDefaultAsync(c => c.IdCategoria == id && c.FirebaseUid == firebaseUid);
             if (entity is null)
             {
                 await transaction.RollbackAsync();
@@ -87,12 +100,16 @@ public class CategoriaService : ICategoriaService
         }
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(string firebaseUid, int id)
     {
+        firebaseUid = firebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var entity = await _context.Categorias.FirstOrDefaultAsync(c => c.IdCategoria == id);
+            var entity = await _context.Categorias
+                .FirstOrDefaultAsync(c => c.IdCategoria == id && c.FirebaseUid == firebaseUid);
             if (entity is null)
             {
                 await transaction.RollbackAsync();
@@ -120,9 +137,24 @@ public class CategoriaService : ICategoriaService
         }
     }
 
+    private async Task EnsureUsuarioExistsAsync(string firebaseUid)
+    {
+        if (string.IsNullOrWhiteSpace(firebaseUid))
+        {
+            throw new KeyNotFoundException("El usuario es obligatorio.");
+        }
+
+        var existe = await _context.Usuarios.AnyAsync(u => u.FirebaseUid == firebaseUid);
+        if (!existe)
+        {
+            throw new KeyNotFoundException($"El usuario con FirebaseUid '{firebaseUid}' no existe.");
+        }
+    }
+
     private static CategoriaResponseDto MapToResponse(Categoria entity) => new()
     {
         IdCategoria = entity.IdCategoria,
+        FirebaseUid = entity.FirebaseUid ?? string.Empty,
         Nombre = entity.Nombre,
         Tipo = entity.Tipo,
         Descripcion = entity.Descripcion,

@@ -4,10 +4,10 @@ namespace WebAPI.Services.Interfaces;
 
 public interface IPresupuestoService
 {
-    Task<IEnumerable<PresupuestoResponseDto>> GetAllAsync();
-    Task<PresupuestoResponseDto?> GetByIdAsync(int id);
-    Task<IEnumerable<PresupuestoVsGastoDto>> GetVsGastoAsync(int? mes = null, int? anio = null);
+    Task<IEnumerable<PresupuestoResponseDto>> GetAllAsync(string firebaseUid);
+    Task<PresupuestoResponseDto?> GetByIdAsync(string firebaseUid, int id);
+    Task<IEnumerable<PresupuestoVsGastoDto>> GetVsGastoAsync(string firebaseUid, int? mes = null, int? anio = null);
     Task<PresupuestoResponseDto> CreateAsync(PresupuestoCreateDto dto);
     Task<PresupuestoResponseDto?> UpdateAsync(int id, PresupuestoUpdateDto dto);
-    Task<bool> DeleteAsync(int id);
+    Task<bool> DeleteAsync(string firebaseUid, int id);
 }

@@ -4,5 +4,5 @@ namespace WebAPI.Services.Interfaces;
 
 public interface IDashboardService
 {
-    Task<DashboardResumenDto> GetResumenAsync();
+    Task<DashboardResumenDto> GetResumenAsync(string firebaseUid);
 }

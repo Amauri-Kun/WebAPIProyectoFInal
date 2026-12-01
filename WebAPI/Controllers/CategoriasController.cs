@@ -15,56 +15,96 @@ public class CategoriasController : ControllerBase
         _service = service;
     }
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<CategoriaResponseDto>>> GetAll()
+    [HttpGet("/api/usuario/{firebaseUid}/Categorias")]
+    public async Task<ActionResult<IEnumerable<CategoriaResponseDto>>> GetAll(string firebaseUid)
     {
-        var items = await _service.GetAllAsync();
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetAllAsync(firebaseUid);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<CategoriaResponseDto>> GetById(int id)
+    [HttpGet("/api/usuario/{firebaseUid}/Categorias/{id:int}")]
+    public async Task<ActionResult<CategoriaResponseDto>> GetById(string firebaseUid, int id)
     {
-        var item = await _service.GetByIdAsync(id);
-        if (item is null)
+        try
         {
-            return NotFound();
-        }
+            var item = await _service.GetByIdAsync(firebaseUid, id);
+            if (item is null)
+            {
+                return NotFound();
+            }
 
-        return Ok(item);
+            return Ok(item);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpPost]
     public async Task<ActionResult<CategoriaResponseDto>> Create([FromBody] CategoriaCreateDto dto)
     {
-        var created = await _service.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = created.IdCategoria }, created);
+        try
+        {
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { firebaseUid = created.FirebaseUid, id = created.IdCategoria },
+                created);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CategoriaResponseDto>> Update(int id, [FromBody] CategoriaUpdateDto dto)
     {
-        var updated = await _service.UpdateAsync(id, dto);
-        if (updated is null)
+        try
         {
-            return NotFound();
-        }
+            var updated = await _service.UpdateAsync(id, dto);
+            if (updated is null)
+            {
+                return NotFound();
+            }
 
-        return Ok(updated);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromQuery] string firebaseUid)
     {
+        if (string.IsNullOrWhiteSpace(firebaseUid))
+        {
+            return BadRequest(new { message = "El parámetro firebaseUid es obligatorio." });
+        }
+
         try
         {
-            var deleted = await _service.DeleteAsync(id);
+            var deleted = await _service.DeleteAsync(firebaseUid, id);
             if (!deleted)
             {
                 return NotFound();
             }
 
             return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {

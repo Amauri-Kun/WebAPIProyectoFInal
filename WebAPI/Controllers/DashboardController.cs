@@ -15,10 +15,17 @@ public class DashboardController : ControllerBase
         _service = service;
     }
 
-    [HttpGet("resumen")]
-    public async Task<ActionResult<DashboardResumenDto>> GetResumen()
+    [HttpGet("/api/usuario/{firebaseUid}/Dashboard/resumen")]
+    public async Task<ActionResult<DashboardResumenDto>> GetResumen(string firebaseUid)
     {
-        var resumen = await _service.GetResumenAsync();
-        return Ok(resumen);
+        try
+        {
+            var resumen = await _service.GetResumenAsync(firebaseUid);
+            return Ok(resumen);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 }

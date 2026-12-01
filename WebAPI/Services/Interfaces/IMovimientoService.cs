@@ -4,11 +4,11 @@ namespace WebAPI.Services.Interfaces;
 
 public interface IMovimientoService
 {
-    Task<IEnumerable<MovimientoResponseDto>> GetAllAsync();
-    Task<MovimientoResponseDto?> GetByIdAsync(int id);
-    Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync();
+    Task<IEnumerable<MovimientoResponseDto>> GetAllAsync(string firebaseUid);
+    Task<MovimientoResponseDto?> GetByIdAsync(string firebaseUid, int id);
+    Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync(string firebaseUid);
+    Task<IEnumerable<MovimientoConCategoriaDto>> GetByMonthAsync(string firebaseUid, int mes, int anio, string? tipo);
     Task<MovimientoResponseDto> CreateAsync(MovimientoCreateDto dto);
     Task<MovimientoResponseDto?> UpdateAsync(int id, MovimientoUpdateDto dto);
-    Task<bool> DeleteAsync(int id);
-    Task<IEnumerable<MovimientoConCategoriaDto>> GetByMonthAsync(int mes, int anio, string? tipo);
+    Task<bool> DeleteAsync(string firebaseUid, int id);
 }

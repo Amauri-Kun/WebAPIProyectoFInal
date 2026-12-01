@@ -15,32 +15,78 @@ public class MovimientoService : IMovimientoService
         _context = context;
     }
 
-    public async Task<IEnumerable<MovimientoResponseDto>> GetAllAsync()
+    public async Task<IEnumerable<MovimientoResponseDto>> GetAllAsync(string firebaseUid)
     {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         var entities = await _context.Movimientos
             .AsNoTracking()
+            .Where(m => m.FirebaseUid == firebaseUid)
             .OrderByDescending(m => m.Fecha)
             .ToListAsync();
 
         return entities.Select(MapToResponse);
     }
 
-    public async Task<MovimientoResponseDto?> GetByIdAsync(int id)
+    public async Task<MovimientoResponseDto?> GetByIdAsync(string firebaseUid, int id)
     {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         var entity = await _context.Movimientos.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.IdMovimiento == id);
+            .FirstOrDefaultAsync(m => m.IdMovimiento == id && m.FirebaseUid == firebaseUid);
         return entity is null ? null : MapToResponse(entity);
     }
 
-    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync()
+    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync(string firebaseUid)
     {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         return await _context.Movimientos
             .AsNoTracking()
             .Include(m => m.Categoria)
+            .Where(m => m.FirebaseUid == firebaseUid)
             .OrderByDescending(m => m.Fecha)
             .Select(m => new MovimientoConCategoriaDto
             {
                 IdMovimiento = m.IdMovimiento,
+                FirebaseUid = m.FirebaseUid,
+                IdCategoria = m.IdCategoria,
+                NombreCategoria = m.Categoria != null ? m.Categoria.Nombre : string.Empty,
+                IdCuenta = m.IdCuenta,
+                Descripcion = m.Descripcion,
+                Monto = m.Monto,
+                Fecha = m.Fecha,
+                Tipo = m.Tipo
+            })
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetByMonthAsync(
+        string firebaseUid, int mes, int anio, string? tipo)
+    {
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
+        var fechaInicio = new DateTime(anio, mes, 1);
+        var fechaFin = fechaInicio.AddMonths(1);
+
+        var query = _context.Movimientos
+            .AsNoTracking()
+            .Include(m => m.Categoria)
+            .Where(m => m.FirebaseUid == firebaseUid
+                        && m.Fecha >= fechaInicio
+                        && m.Fecha < fechaFin);
+
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            query = query.Where(m => m.Tipo == tipo);
+        }
+
+        return await query
+            .OrderByDescending(m => m.Fecha)
+            .Select(m => new MovimientoConCategoriaDto
+            {
+                IdMovimiento = m.IdMovimiento,
+                FirebaseUid = m.FirebaseUid,
                 IdCategoria = m.IdCategoria,
                 NombreCategoria = m.Categoria != null ? m.Categoria.Nombre : string.Empty,
                 IdCuenta = m.IdCuenta,
@@ -54,13 +100,17 @@ public class MovimientoService : IMovimientoService
 
     public async Task<MovimientoResponseDto> CreateAsync(MovimientoCreateDto dto)
     {
+        var firebaseUid = dto.FirebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            await EnsureForeignKeysExistAsync(dto.IdCategoria, dto.IdCuenta);
+            await EnsureForeignKeysBelongToUserAsync(firebaseUid, dto.IdCategoria, dto.IdCuenta);
 
             var entity = new Movimiento
             {
+                FirebaseUid = firebaseUid,
                 IdCategoria = dto.IdCategoria,
                 IdCuenta = dto.IdCuenta,
                 Descripcion = dto.Descripcion?.Trim(),
@@ -84,17 +134,21 @@ public class MovimientoService : IMovimientoService
 
     public async Task<MovimientoResponseDto?> UpdateAsync(int id, MovimientoUpdateDto dto)
     {
+        var firebaseUid = dto.FirebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var entity = await _context.Movimientos.FirstOrDefaultAsync(m => m.IdMovimiento == id);
+            var entity = await _context.Movimientos
+                .FirstOrDefaultAsync(m => m.IdMovimiento == id && m.FirebaseUid == firebaseUid);
             if (entity is null)
             {
                 await transaction.RollbackAsync();
                 return null;
             }
 
-            await EnsureForeignKeysExistAsync(dto.IdCategoria, dto.IdCuenta);
+            await EnsureForeignKeysBelongToUserAsync(firebaseUid, dto.IdCategoria, dto.IdCuenta);
 
             entity.IdCategoria = dto.IdCategoria;
             entity.IdCuenta = dto.IdCuenta;
@@ -115,12 +169,16 @@ public class MovimientoService : IMovimientoService
         }
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(string firebaseUid, int id)
     {
+        firebaseUid = firebaseUid.Trim();
+        await EnsureUsuarioExistsAsync(firebaseUid);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
-            var entity = await _context.Movimientos.FirstOrDefaultAsync(m => m.IdMovimiento == id);
+            var entity = await _context.Movimientos
+                .FirstOrDefaultAsync(m => m.IdMovimiento == id && m.FirebaseUid == firebaseUid);
             if (entity is null)
             {
                 await transaction.RollbackAsync();
@@ -139,55 +197,55 @@ public class MovimientoService : IMovimientoService
         }
     }
 
-    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetByMonthAsync(int mes, int anio, string? tipo)
+    private async Task EnsureUsuarioExistsAsync(string firebaseUid)
     {
-        var fechaInicio = new DateTime(anio, mes, 1);
-        var fechaFin = fechaInicio.AddMonths(1);
-
-        var query = _context.Movimientos
-            .AsNoTracking()
-            .Include(m => m.Categoria)
-            .Where(m => m.Fecha >= fechaInicio && m.Fecha < fechaFin);
-
-        if (!string.IsNullOrWhiteSpace(tipo))
+        if (string.IsNullOrWhiteSpace(firebaseUid))
         {
-            query = query.Where(m => m.Tipo == tipo);
+            throw new KeyNotFoundException("El usuario es obligatorio.");
         }
 
-        return await query
-            .OrderByDescending(m => m.Fecha)
-            .Select(m => new MovimientoConCategoriaDto
-            {
-                IdMovimiento = m.IdMovimiento,
-                IdCategoria = m.IdCategoria,
-                NombreCategoria = m.Categoria != null ? m.Categoria.Nombre : string.Empty,
-                IdCuenta = m.IdCuenta,
-                Descripcion = m.Descripcion,
-                Monto = m.Monto,
-                Fecha = m.Fecha,
-                Tipo = m.Tipo
-            })
-            .ToListAsync();
+        var existe = await _context.Usuarios.AnyAsync(u => u.FirebaseUid == firebaseUid);
+        if (!existe)
+        {
+            throw new KeyNotFoundException($"El usuario con FirebaseUid '{firebaseUid}' no existe.");
+        }
     }
 
-    private async Task EnsureForeignKeysExistAsync(int idCategoria, int idCuenta)
+    private async Task EnsureForeignKeysBelongToUserAsync(string firebaseUid, int idCategoria, int idCuenta)
     {
-        var categoriaExiste = await _context.Categorias.AnyAsync(c => c.IdCategoria == idCategoria);
-        if (!categoriaExiste)
+        var categoria = await _context.Categorias
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.IdCategoria == idCategoria);
+        if (categoria is null)
         {
             throw new InvalidOperationException($"La categoría con Id {idCategoria} no existe.");
         }
 
-        var cuentaExiste = await _context.Cuentas.AnyAsync(c => c.IdCuenta == idCuenta);
-        if (!cuentaExiste)
+        if (categoria.FirebaseUid != firebaseUid)
+        {
+            throw new InvalidOperationException(
+                $"La categoría con Id {idCategoria} no pertenece al usuario.");
+        }
+
+        var cuenta = await _context.Cuentas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.IdCuenta == idCuenta);
+        if (cuenta is null)
         {
             throw new InvalidOperationException($"La cuenta con Id {idCuenta} no existe.");
+        }
+
+        if (cuenta.FirebaseUid != firebaseUid)
+        {
+            throw new InvalidOperationException(
+                $"La cuenta con Id {idCuenta} no pertenece al usuario.");
         }
     }
 
     private static MovimientoResponseDto MapToResponse(Movimiento entity) => new()
     {
         IdMovimiento = entity.IdMovimiento,
+        FirebaseUid = entity.FirebaseUid,
         IdCategoria = entity.IdCategoria,
         IdCuenta = entity.IdCuenta,
         Descripcion = entity.Descripcion,

@@ -15,32 +15,54 @@ public class PresupuestosController : ControllerBase
         _service = service;
     }
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<PresupuestoResponseDto>>> GetAll()
+    [HttpGet("/api/usuario/{firebaseUid}/Presupuestos")]
+    public async Task<ActionResult<IEnumerable<PresupuestoResponseDto>>> GetAll(string firebaseUid)
     {
-        var items = await _service.GetAllAsync();
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetAllAsync(firebaseUid);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-    [HttpGet("vs-gasto")]
+    [HttpGet("/api/usuario/{firebaseUid}/Presupuestos/vs-gasto")]
     public async Task<ActionResult<IEnumerable<PresupuestoVsGastoDto>>> GetVsGasto(
+        string firebaseUid,
         [FromQuery] int? mes = null,
         [FromQuery] int? anio = null)
     {
-        var items = await _service.GetVsGastoAsync(mes, anio);
-        return Ok(items);
+        try
+        {
+            var items = await _service.GetVsGastoAsync(firebaseUid, mes, anio);
+            return Ok(items);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<PresupuestoResponseDto>> GetById(int id)
+    [HttpGet("/api/usuario/{firebaseUid}/Presupuestos/{id:int}")]
+    public async Task<ActionResult<PresupuestoResponseDto>> GetById(string firebaseUid, int id)
     {
-        var item = await _service.GetByIdAsync(id);
-        if (item is null)
+        try
         {
-            return NotFound();
-        }
+            var item = await _service.GetByIdAsync(firebaseUid, id);
+            if (item is null)
+            {
+                return NotFound();
+            }
 
-        return Ok(item);
+            return Ok(item);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 
     [HttpPost]
@@ -49,7 +71,14 @@ public class PresupuestosController : ControllerBase
         try
         {
             var created = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = created.IdPresupuesto }, created);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { firebaseUid = created.FirebaseUid, id = created.IdPresupuesto },
+                created);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -70,6 +99,10 @@ public class PresupuestosController : ControllerBase
 
             return Ok(updated);
         }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
@@ -77,14 +110,26 @@ public class PresupuestosController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromQuery] string firebaseUid)
     {
-        var deleted = await _service.DeleteAsync(id);
-        if (!deleted)
+        if (string.IsNullOrWhiteSpace(firebaseUid))
         {
-            return NotFound();
+            return BadRequest(new { message = "El parámetro firebaseUid es obligatorio." });
         }
 
-        return NoContent();
+        try
+        {
+            var deleted = await _service.DeleteAsync(firebaseUid, id);
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
     }
 }
