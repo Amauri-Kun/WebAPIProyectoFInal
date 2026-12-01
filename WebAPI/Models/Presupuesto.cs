@@ -11,6 +11,9 @@ public class Presupuesto
     [Required(ErrorMessage = "La categoría es obligatoria.")]
     public int IdCategoria { get; set; }
 
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    public int IdUsuario { get; set; }
+
     [Required(ErrorMessage = "El límite es obligatorio.")]
     [Column(TypeName = "decimal(18,2)")]
     [Range(typeof(decimal), "0.01", "999999999.99", ErrorMessage = "El límite debe ser mayor a 0.")]
@@ -26,4 +29,7 @@ public class Presupuesto
 
     [ForeignKey(nameof(IdCategoria))]
     public Categoria? Categoria { get; set; }
+
+    [ForeignKey(nameof(IdUsuario))]
+    public Usuario? Usuario { get; set; }
 }

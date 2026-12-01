@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-
+using System.ComponentModel.DataAnnotations.Schema;
 namespace WebAPI.Models;
 
 public class Categoria
@@ -21,6 +21,11 @@ public class Categoria
     [Required]
     public bool Activa { get; set; } = true;
 
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    public int IdUsuario { get; set; }
+
+    [ForeignKey(nameof(IdUsuario))]
+    public Usuario? Usuario { get; set; }
     public ICollection<Movimiento> Movimientos { get; set; } = new List<Movimiento>();
     public ICollection<Presupuesto> Presupuestos { get; set; } = new List<Presupuesto>();
 }

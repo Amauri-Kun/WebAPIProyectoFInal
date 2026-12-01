@@ -21,5 +21,10 @@ public class Cuenta
     [Range(typeof(decimal), "-999999999.99", "999999999.99", ErrorMessage = "El saldo inicial está fuera de rango.")]
     public decimal SaldoInicial { get; set; }
 
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    public int IdUsuario { get; set; }
+
+    [ForeignKey(nameof(IdUsuario))]
+    public Usuario? Usuario { get; set; }
     public ICollection<Movimiento> Movimientos { get; set; } = new List<Movimiento>();
 }
