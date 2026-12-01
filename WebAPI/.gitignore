@@ -1,6 +1,11 @@
-*.obj
-*.bin
+## Build results
+[Bb]in/
+[Oo]bj/
 
+## Visual Studio / Rider
+.vs/
+*.user
+*.suo
+
+## Environment
 .env
-
-.vs
