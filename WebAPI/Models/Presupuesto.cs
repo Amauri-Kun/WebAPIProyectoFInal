@@ -12,7 +12,8 @@ public class Presupuesto
     public int IdCategoria { get; set; }
 
     [Required(ErrorMessage = "El usuario es obligatorio.")]
-    public int IdUsuario { get; set; }
+    [MaxLength(128)]
+    public string FirebaseUid { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El límite es obligatorio.")]
     [Column(TypeName = "decimal(18,2)")]
@@ -30,6 +31,6 @@ public class Presupuesto
     [ForeignKey(nameof(IdCategoria))]
     public Categoria? Categoria { get; set; }
 
-    [ForeignKey(nameof(IdUsuario))]
+    [ForeignKey(nameof(FirebaseUid))]
     public Usuario? Usuario { get; set; }
 }

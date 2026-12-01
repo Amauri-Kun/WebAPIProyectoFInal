@@ -22,9 +22,11 @@ public class Cuenta
     public decimal SaldoInicial { get; set; }
 
     [Required(ErrorMessage = "El usuario es obligatorio.")]
-    public int IdUsuario { get; set; }
+    [MaxLength(128)]
+    public string FirebaseUid { get; set; } = string.Empty;
 
-    [ForeignKey(nameof(IdUsuario))]
+    [ForeignKey(nameof(FirebaseUid))]
     public Usuario? Usuario { get; set; }
+
     public ICollection<Movimiento> Movimientos { get; set; } = new List<Movimiento>();
 }

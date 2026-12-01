@@ -14,6 +14,10 @@ public class Movimiento
     [Required(ErrorMessage = "La cuenta es obligatoria.")]
     public int IdCuenta { get; set; }
 
+    [Required(ErrorMessage = "El usuario es obligatorio.")]
+    [MaxLength(128)]
+    public string FirebaseUid { get; set; } = string.Empty;
+
     [StringLength(250, ErrorMessage = "La descripción no puede superar 250 caracteres.")]
     public string? Descripcion { get; set; }
 
@@ -34,4 +38,8 @@ public class Movimiento
 
     [ForeignKey(nameof(IdCuenta))]
     public Cuenta? Cuenta { get; set; }
+
+
+    [ForeignKey(nameof(FirebaseUid))]
+    public Usuario? Usuario { get; set; }
 }

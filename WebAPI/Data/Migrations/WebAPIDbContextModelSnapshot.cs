@@ -37,8 +37,9 @@ namespace WebAPI.Data.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<int>("IdUsuario")
-                        .HasColumnType("int");
+                    b.Property<string>("FirebaseUid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -52,7 +53,7 @@ namespace WebAPI.Data.Migrations
 
                     b.HasKey("IdCategoria");
 
-                    b.HasIndex("IdUsuario");
+                    b.HasIndex("FirebaseUid");
 
                     b.ToTable("Categoria", (string)null);
                 });
@@ -65,8 +66,10 @@ namespace WebAPI.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdCuenta"));
 
-                    b.Property<int>("IdUsuario")
-                        .HasColumnType("int");
+                    b.Property<string>("FirebaseUid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -83,7 +86,7 @@ namespace WebAPI.Data.Migrations
 
                     b.HasKey("IdCuenta");
 
-                    b.HasIndex("IdUsuario");
+                    b.HasIndex("FirebaseUid");
 
                     b.ToTable("Cuenta", (string)null);
                 });
@@ -103,6 +106,11 @@ namespace WebAPI.Data.Migrations
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("FirebaseUid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<int>("IdCategoria")
                         .HasColumnType("int");
 
@@ -118,6 +126,8 @@ namespace WebAPI.Data.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("IdMovimiento");
+
+                    b.HasIndex("FirebaseUid");
 
                     b.HasIndex("IdCategoria");
 
@@ -137,10 +147,12 @@ namespace WebAPI.Data.Migrations
                     b.Property<int>("Anio")
                         .HasColumnType("int");
 
-                    b.Property<int>("IdCategoria")
-                        .HasColumnType("int");
+                    b.Property<string>("FirebaseUid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
-                    b.Property<int>("IdUsuario")
+                    b.Property<int>("IdCategoria")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Limite")
@@ -151,22 +163,20 @@ namespace WebAPI.Data.Migrations
 
                     b.HasKey("IdPresupuesto");
 
-                    b.HasIndex("IdCategoria");
+                    b.HasIndex("FirebaseUid");
 
-                    b.HasIndex("IdUsuario");
+                    b.HasIndex("IdCategoria");
 
                     b.ToTable("Presupuesto", (string)null);
                 });
 
             modelBuilder.Entity("WebAPI.Models.Usuario", b =>
                 {
-                    b.Property<int>("IdUsuario")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                    b.Property<string>("FirebaseUid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdUsuario"));
-
-                    b.Property<string>("Correo")
+                    b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
@@ -174,22 +184,18 @@ namespace WebAPI.Data.Migrations
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("FirebaseUid")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                    b.Property<string>("FotoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.HasKey("IdUsuario");
+                    b.HasKey("FirebaseUid");
 
-                    b.HasIndex("Correo")
-                        .IsUnique();
-
-                    b.HasIndex("FirebaseUid")
+                    b.HasIndex("Email")
                         .IsUnique();
 
                     b.ToTable("Usuario", (string)null);
@@ -199,9 +205,8 @@ namespace WebAPI.Data.Migrations
                 {
                     b.HasOne("WebAPI.Models.Usuario", "Usuario")
                         .WithMany("Categorias")
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("FirebaseUid")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Usuario");
                 });
@@ -210,7 +215,7 @@ namespace WebAPI.Data.Migrations
                 {
                     b.HasOne("WebAPI.Models.Usuario", "Usuario")
                         .WithMany("Cuentas")
-                        .HasForeignKey("IdUsuario")
+                        .HasForeignKey("FirebaseUid")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -219,6 +224,12 @@ namespace WebAPI.Data.Migrations
 
             modelBuilder.Entity("WebAPI.Models.Movimiento", b =>
                 {
+                    b.HasOne("WebAPI.Models.Usuario", "Usuario")
+                        .WithMany("Movimientos")
+                        .HasForeignKey("FirebaseUid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("WebAPI.Models.Categoria", "Categoria")
                         .WithMany("Movimientos")
                         .HasForeignKey("IdCategoria")
@@ -234,19 +245,21 @@ namespace WebAPI.Data.Migrations
                     b.Navigation("Categoria");
 
                     b.Navigation("Cuenta");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("WebAPI.Models.Presupuesto", b =>
                 {
-                    b.HasOne("WebAPI.Models.Categoria", "Categoria")
+                    b.HasOne("WebAPI.Models.Usuario", "Usuario")
                         .WithMany("Presupuestos")
-                        .HasForeignKey("IdCategoria")
+                        .HasForeignKey("FirebaseUid")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("WebAPI.Models.Usuario", "Usuario")
+                    b.HasOne("WebAPI.Models.Categoria", "Categoria")
                         .WithMany("Presupuestos")
-                        .HasForeignKey("IdUsuario")
+                        .HasForeignKey("IdCategoria")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -272,6 +285,8 @@ namespace WebAPI.Data.Migrations
                     b.Navigation("Categorias");
 
                     b.Navigation("Cuentas");
+
+                    b.Navigation("Movimientos");
 
                     b.Navigation("Presupuestos");
                 });

@@ -1,4 +1,5 @@
 
+using Microsoft.EntityFrameworkCore;
 using WebAPI.Models;
 
 namespace WebAPI.Data.Seed;
@@ -7,17 +8,23 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(WebAPIDbContext context)
     {
-        if (context.Usuarios.Any())
+        const string firebaseUid = "DEV-USER-001";
+
+        // Verificar si ya existe el usuario de prueba.
+        var usuario = await context.Usuarios
+            .FirstOrDefaultAsync(u => u.FirebaseUid == firebaseUid);
+
+        if (usuario != null)
         {
             return;
         }
 
         // Usuario de prueba
-        var usuario = new Usuario
+        usuario = new Usuario
         {
-            FirebaseUid = "DEV-USER-001",
+            FirebaseUid = firebaseUid,
             Nombre = "Usuario de prueba",
-            Correo = "prueba@moneytrack.local",
+            Email = "prueba@moneytrack.local",
             FechaRegistro = DateTime.UtcNow
         };
 
@@ -33,15 +40,15 @@ public static class DbSeeder
                 Tipo = "Gasto",
                 Descripcion = "Comida y supermercado",
                 Activa = true,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             },
             new()
             {
                 Nombre = "Transporte",
                 Tipo = "Gasto",
-                Descripcion = "Gasolina, uber, bus",
+                Descripcion = "Gasolina, Uber y autobús",
                 Activa = true,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             },
             new()
             {
@@ -49,7 +56,7 @@ public static class DbSeeder
                 Tipo = "Ingreso",
                 Descripcion = "Ingreso laboral",
                 Activa = true,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             },
             new()
             {
@@ -57,7 +64,7 @@ public static class DbSeeder
                 Tipo = "Gasto",
                 Descripcion = "Ocio y suscripciones",
                 Activa = true,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             }
         };
 
@@ -72,20 +79,21 @@ public static class DbSeeder
                 Nombre = "Efectivo",
                 TipoCuenta = "Efectivo",
                 SaldoInicial = 500m,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             },
             new()
             {
                 Nombre = "Cuenta Bancaria",
                 TipoCuenta = "Banco",
                 SaldoInicial = 5000m,
-                IdUsuario = usuario.IdUsuario
+                FirebaseUid = firebaseUid
             }
         };
 
         context.Cuentas.AddRange(cuentas);
         await context.SaveChangesAsync();
 
+        // Fecha actual
         var ahora = DateTime.Now;
 
         // Movimientos
@@ -95,6 +103,7 @@ public static class DbSeeder
             {
                 IdCategoria = categorias[2].IdCategoria,
                 IdCuenta = cuentas[1].IdCuenta,
+                FirebaseUid = firebaseUid,
                 Descripcion = "Pago quincenal",
                 Monto = 8000m,
                 Fecha = new DateTime(ahora.Year, ahora.Month, 1),
@@ -104,6 +113,7 @@ public static class DbSeeder
             {
                 IdCategoria = categorias[0].IdCategoria,
                 IdCuenta = cuentas[0].IdCuenta,
+                FirebaseUid = firebaseUid,
                 Descripcion = "Supermercado semanal",
                 Monto = 850m,
                 Fecha = new DateTime(ahora.Year, ahora.Month, 5),
@@ -113,6 +123,7 @@ public static class DbSeeder
             {
                 IdCategoria = categorias[1].IdCategoria,
                 IdCuenta = cuentas[1].IdCuenta,
+                FirebaseUid = firebaseUid,
                 Descripcion = "Gasolina",
                 Monto = 600m,
                 Fecha = new DateTime(ahora.Year, ahora.Month, 8),
@@ -122,6 +133,7 @@ public static class DbSeeder
             {
                 IdCategoria = categorias[3].IdCategoria,
                 IdCuenta = cuentas[1].IdCuenta,
+                FirebaseUid = firebaseUid,
                 Descripcion = "Streaming",
                 Monto = 199m,
                 Fecha = new DateTime(ahora.Year, ahora.Month, 10),
@@ -137,7 +149,7 @@ public static class DbSeeder
             new()
             {
                 IdCategoria = categorias[0].IdCategoria,
-                IdUsuario = usuario.IdUsuario,
+                FirebaseUid = firebaseUid,
                 Limite = 3000m,
                 Mes = ahora.Month,
                 Anio = ahora.Year
@@ -145,7 +157,7 @@ public static class DbSeeder
             new()
             {
                 IdCategoria = categorias[1].IdCategoria,
-                IdUsuario = usuario.IdUsuario,
+                FirebaseUid = firebaseUid,
                 Limite = 1500m,
                 Mes = ahora.Month,
                 Anio = ahora.Year
@@ -153,7 +165,7 @@ public static class DbSeeder
             new()
             {
                 IdCategoria = categorias[3].IdCategoria,
-                IdUsuario = usuario.IdUsuario,
+                FirebaseUid = firebaseUid,
                 Limite = 500m,
                 Mes = ahora.Month,
                 Anio = ahora.Year
@@ -162,6 +174,7 @@ public static class DbSeeder
 
         context.Presupuestos.AddRange(presupuestos);
 
+        // Guardar movimientos y presupuestos
         await context.SaveChangesAsync();
     }
 }
