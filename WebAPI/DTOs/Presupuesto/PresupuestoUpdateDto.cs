@@ -1,4 +1,6 @@
+
 using System.ComponentModel.DataAnnotations;
+using WebAPI.Validations;
 
 namespace WebAPI.DTOs.Presupuesto;
 
@@ -13,7 +15,7 @@ public class PresupuestoUpdateDto
     public int IdCategoria { get; set; }
 
     [Required(ErrorMessage = "El límite es obligatorio.")]
-    [Range(typeof(decimal), "0.01", "999999999.99", ErrorMessage = "El límite debe ser mayor a 0.")]
+    [DecimalMin(0.01, ErrorMessage = "El límite debe ser mayor a 0.")]
     public decimal Limite { get; set; }
 
     [Required(ErrorMessage = "El mes es obligatorio.")]

@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-
+using WebAPI.Validations;
 namespace WebAPI.DTOs.Movimiento;
 
 public class MovimientoCreateDto
@@ -20,7 +20,7 @@ public class MovimientoCreateDto
     public string? Descripcion { get; set; }
 
     [Required(ErrorMessage = "El monto es obligatorio.")]
-    [Range(typeof(decimal), "0.01", "999999999.99", ErrorMessage = "El monto debe ser mayor a 0.")]
+    [DecimalMin(0.01, ErrorMessage = "El monto debe ser mayor a 0.")]
     public decimal Monto { get; set; }
 
     [Required(ErrorMessage = "La fecha es obligatoria.")]
