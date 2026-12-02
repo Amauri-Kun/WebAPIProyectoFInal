@@ -15,13 +15,23 @@ public class MovimientoService : IMovimientoService
         _context = context;
     }
 
-    public async Task<IEnumerable<MovimientoResponseDto>> GetAllAsync(string firebaseUid)
+    public async Task<IEnumerable<MovimientoResponseDto>> GetAllAsync(string firebaseUid, string? nombre = null)
     {
         await EnsureUsuarioExistsAsync(firebaseUid);
 
-        var entities = await _context.Movimientos
+        var query = _context.Movimientos
             .AsNoTracking()
-            .Where(m => m.FirebaseUid == firebaseUid)
+            .Where(m => m.FirebaseUid == firebaseUid);
+
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            var term = nombre.Trim();
+            query = query.Where(m =>
+                m.Descripcion != null &&
+                EF.Functions.Like(m.Descripcion, $"%{term}%"));
+        }
+
+        var entities = await query
             .OrderByDescending(m => m.Fecha)
             .ToListAsync();
 
@@ -37,14 +47,25 @@ public class MovimientoService : IMovimientoService
         return entity is null ? null : MapToResponse(entity);
     }
 
-    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync(string firebaseUid)
+    public async Task<IEnumerable<MovimientoConCategoriaDto>> GetConCategoriaAsync(
+        string firebaseUid, string? nombre = null)
     {
         await EnsureUsuarioExistsAsync(firebaseUid);
 
-        return await _context.Movimientos
+        var query = _context.Movimientos
             .AsNoTracking()
             .Include(m => m.Categoria)
-            .Where(m => m.FirebaseUid == firebaseUid)
+            .Where(m => m.FirebaseUid == firebaseUid);
+
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            var term = nombre.Trim();
+            query = query.Where(m =>
+                m.Descripcion != null &&
+                EF.Functions.Like(m.Descripcion, $"%{term}%"));
+        }
+
+        return await query
             .OrderByDescending(m => m.Fecha)
             .Select(m => new MovimientoConCategoriaDto
             {

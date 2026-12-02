@@ -39,7 +39,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<WebAPIDbContext>();
     await db.Database.MigrateAsync();
-    await DbSeeder.SeedAsync(db);
+    // Seed dummy desactivado: ya no se crea DEV-USER-001
 }
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

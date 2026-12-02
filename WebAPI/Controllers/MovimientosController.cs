@@ -16,11 +16,13 @@ public class MovimientosController : ControllerBase
     }
 
     [HttpGet("/api/usuario/{firebaseUid}/Movimientos")]
-    public async Task<ActionResult<IEnumerable<MovimientoResponseDto>>> GetAll(string firebaseUid)
+    public async Task<ActionResult<IEnumerable<MovimientoResponseDto>>> GetAll(
+        string firebaseUid,
+        [FromQuery] string? nombre)
     {
         try
         {
-            var items = await _service.GetAllAsync(firebaseUid);
+            var items = await _service.GetAllAsync(firebaseUid, nombre);
             return Ok(items);
         }
         catch (KeyNotFoundException ex)
@@ -30,11 +32,13 @@ public class MovimientosController : ControllerBase
     }
 
     [HttpGet("/api/usuario/{firebaseUid}/Movimientos/con-categoria")]
-    public async Task<ActionResult<IEnumerable<MovimientoConCategoriaDto>>> GetConCategoria(string firebaseUid)
+    public async Task<ActionResult<IEnumerable<MovimientoConCategoriaDto>>> GetConCategoria(
+        string firebaseUid,
+        [FromQuery] string? nombre)
     {
         try
         {
-            var items = await _service.GetConCategoriaAsync(firebaseUid);
+            var items = await _service.GetConCategoriaAsync(firebaseUid, nombre);
             return Ok(items);
         }
         catch (KeyNotFoundException ex)
